@@ -23,9 +23,12 @@ ROOT_LOGIN = CheckMeta(
 _ROOT_LOGIN_RISK = {
     "yes": "Root can log in over SSH with a password or a key",
     "prohibit-password": "Root can log in over SSH with a key",
-    "without-password": "Root can log in over SSH with a key",  # old name for prohibit-password
     "forced-commands-only": "Root can log in over SSH with a key restricted to forced commands",
 }
+
+# Old names that OpenSSH still accepts. sshd -T prints "without-password" even
+# when the config says "prohibit-password", so reports use the current name.
+_ROOT_LOGIN_ALIASES = {"without-password": "prohibit-password"}
 
 
 @check(ROOT_LOGIN)
@@ -40,8 +43,11 @@ def root_login_disabled(ctx: AuditContext) -> Finding:
     if sshd is None:
         return Finding(ROOT_LOGIN, Status.SKIP, NOT_INSTALLED)
 
-    value = (sshd.get("PermitRootLogin") or "").lower()
+    raw = (sshd.get("PermitRootLogin") or "").lower()
+    value = _ROOT_LOGIN_ALIASES.get(raw, raw)
     evidence = {"PermitRootLogin": value, "source": sshd.origin("PermitRootLogin")}
+    if raw != value:
+        evidence["reported_as"] = raw
 
     if value == "no":
         if "permitrootlogin" in sshd.match_keywords:

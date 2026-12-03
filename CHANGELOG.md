@@ -33,6 +33,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Check registry and audit engine: root-only checks are skipped for normal users, and a
   crashing check becomes an ERROR finding instead of stopping the audit.
 
+### Fixed
+
+- `HW-SSH-001` reported `without-password` when run as root, because `sshd -T` prints the
+  old name for `prohibit-password`. Reports now use the current name. Found on a Debian 13 VM.
+
 ### Security
 
 - GitHub Actions pinned to full commit SHAs so a moved or compromised tag cannot change what CI runs.

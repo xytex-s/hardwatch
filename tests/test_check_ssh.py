@@ -23,7 +23,7 @@ def _run(make_root: MakeRoot, files: dict[str, str]) -> tuple[Status, str, str |
         ("no", Status.PASS),
         ("yes", Status.FAIL),
         ("prohibit-password", Status.FAIL),  # policy: matches CIS, see the check's docstring
-        ("without-password", Status.FAIL),  # deprecated alias of prohibit-password
+        ("without-password", Status.FAIL),  # old name for prohibit-password
         ("forced-commands-only", Status.FAIL),
         ("NO", Status.PASS),  # values are case-insensitive
         ("maybe", Status.WARN),  # unknown values need a human
@@ -64,3 +64,18 @@ def test_not_installed_is_skipped(make_root: MakeRoot) -> None:
     status, message, _ = _run(make_root, {})
     assert status is Status.SKIP
     assert "not installed" in message
+
+
+def test_sshd_t_old_name_is_reported_as_current_name(make_root: MakeRoot) -> None:
+    # Found on a real Debian 13 VM: with no PermitRootLogin set anywhere, sshd -T
+    # prints the default as "without-password", the old name for prohibit-password.
+    runner = FakeRunner()
+    runner.add("sshd-effective-config", stdout="port 22\npermitrootlogin without-password\n")
+    view = SystemView(make_root({"/etc/ssh/sshd_config": "UsePAM yes\n"}), runner)
+
+    finding = root_login_disabled(AuditContext(view, is_root=True))
+
+    assert finding.status is Status.FAIL
+    assert "(PermitRootLogin prohibit-password)" in finding.message
+    assert finding.evidence["PermitRootLogin"] == "prohibit-password"
+    assert finding.evidence["reported_as"] == "without-password"
