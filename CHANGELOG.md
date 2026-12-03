@@ -24,6 +24,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   commands only from a fixed allowlist with no shell, a minimal environment and a timeout.
 - Privilege detection (`is_root`), with no self-elevation.
 - Test fixtures: fake host filesystems and a `FakeRunner` that enforces the real allowlist.
+- `hardwatch audit` with `--root`, `--only` and `--fail-on`; plain-text report with every
+  untrusted value sanitised (control characters, ANSI escapes and bidi overrides made visible).
+- SSH collector: uses `sshd -T` when available, otherwise parses `sshd_config` with `Include`
+  (first value wins), `Match` blocks and OpenSSH defaults, recording which file set each value.
+- First check, `HW-SSH-001`: fails on any `PermitRootLogin` other than `no` (CIS policy), warns
+  when a `Match` block overrides it, and points the fix at the file that actually sets it.
+- Check registry and audit engine: root-only checks are skipped for normal users, and a
+  crashing check becomes an ERROR finding instead of stopping the audit.
 
 ### Security
 
